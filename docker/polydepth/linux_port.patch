@@ -1,0 +1,1309 @@
+diff -ruN orig/C2A/C2A/InterpMotion.h work/C2A/C2A/InterpMotion.h
+--- orig/C2A/C2A/InterpMotion.h	2026-12-05 02:37:46.988836632 +0100
++++ work/C2A/C2A/InterpMotion.h	2026-12-05 02:37:47.017836842 +0100
+@@ -9,8 +9,8 @@
+ #define INTERP_MOTION_H
+ 
+ #include "C2A/LinearMath.h"
+-#include <PQP_compile.h>
+-#include "C2A/c2a_bv.h"
++#include <PQP_Compile.h>
++#include "C2A/C2A_BV.h"
+ #include <string>
+ 
+ #include <PQP.h>
+diff -ruN orig/C2A/C2A/LinearMath.h work/C2A/C2A/LinearMath.h
+--- orig/C2A/C2A/LinearMath.h	2026-12-05 02:37:46.988836632 +0100
++++ work/C2A/C2A/LinearMath.h	2026-12-05 02:38:03.230954555 +0100
+@@ -542,22 +542,22 @@
+ { return sqrt( val[0] * val[0] + val[1] * val[1] + val[2] * val[2] ); }
+ 
+ #ifndef min
+-#define min(a,b) a>b?b:a
+-#define max(a,b) a>b?a:b
++#define PD_MIN(a,b) ((a)>(b)?(b):(a))
++#define PD_MAX(a,b) ((a)>(b)?(a):(b))
+ #endif
+ 
+ inline void Coord3D::Min( Coord3D& mn )
+ {
+-    mn.Set_X( min( mn.X(), val[0] ) );
+-    mn.Set_Y( min( mn.Y(), val[1] ) );
+-    mn.Set_Z( min( mn.Z(), val[2] ) );
++    mn.Set_X( PD_MIN( mn.X(), val[0] ) );
++    mn.Set_Y( PD_MIN( mn.Y(), val[1] ) );
++    mn.Set_Z( PD_MIN( mn.Z(), val[2] ) );
+ }
+ 
+ inline void Coord3D::Max( Coord3D& mx )
+ {
+-    mx.Set_X( max( mx.X(), val[0] ) );
+-    mx.Set_Y( max( mx.Y(), val[1] ) );
+-    mx.Set_Z( max( mx.Z(), val[2] ) );
++    mx.Set_X( PD_MAX( mx.X(), val[0] ) );
++    mx.Set_Y( PD_MAX( mx.Y(), val[1] ) );
++    mx.Set_Z( PD_MAX( mx.Z(), val[2] ) );
+ }
+ 
+ inline void Coord3D::Min_Max( Coord3D& mn, Coord3D& mx )
+diff -ruN orig/C2A/C2A/src/C2A.cpp work/C2A/C2A/src/C2A.cpp
+--- orig/C2A/C2A/src/C2A.cpp	2026-12-05 02:37:46.989836639 +0100
++++ work/C2A/C2A/src/C2A.cpp	2026-12-05 02:37:47.014836820 +0100
+@@ -22,7 +22,8 @@
+ 
+ #ifdef _WIN32
+ #include <float.h>
+-#define isnan _isnan
++#include <cmath>
++using std::isnan;
+ #endif
+ 
+ #define Max_Value 1e+30
+diff -ruN orig/C2A/C2A/src/InterpMotion.cpp work/C2A/C2A/src/InterpMotion.cpp
+--- orig/C2A/C2A/src/InterpMotion.cpp	2026-12-05 02:37:46.989836639 +0100
++++ work/C2A/C2A/src/InterpMotion.cpp	2026-12-05 02:37:47.016836835 +0100
+@@ -1,10 +1,10 @@
+-#include "C2A/interpmotion.h"
++#include "C2A/InterpMotion.h"
+ #include "MatVec.h"
+ 
+ #include <iostream>
+ #include <string>
+ 
+-#include "gl/glut.h"
++/* gl/glut.h not needed on Linux */
+ #include "TriDist.h"
+ 
+ 
+diff -ruN orig/PolyDepth/PolyDepth/MeshObject.h work/PolyDepth/PolyDepth/MeshObject.h
+--- orig/PolyDepth/PolyDepth/MeshObject.h	2026-12-05 02:37:47.002836733 +0100
++++ work/PolyDepth/PolyDepth/MeshObject.h	2026-12-05 02:38:03.249954692 +0100
+@@ -1,79 +1,82 @@
+-#ifndef __MeshObject_h
+-#define __MeshObject_h
+-
+-#include <C2A/LinearMath.h>
+-#include <C2A/C2A.h>
+-#include <vector>
+-#include "PolyDepth/PolyDepth.h"
+-
+-
+-struct ModelTriNew
+-{
+-  double p0[3], p1[3], p2[3];
+-  double n[3];
+-};
+-
+-class MeshObject {
+-
+-public:
+-	friend class Controller;
+-
+-	MeshObject(const char *file_name);
+-
+-
+-	MeshObject(const MeshObject& cp);
+-	MeshObject() {}
+-	
+-	virtual ~MeshObject();
+-	void Draw();
+-
+-	
+-	std::vector<Coord3D>& vertices() { return vertices_; }
+-	C2A_Model* c2a_model() { return c2a_model_; }
+-
+-	Tri*       LastTriangle() { return last_triangle; }
+-	ClearConfigurations& clear_conf() { return clear_conf_; }  
+-
+-
+-	Coord3D minimum() { return minimum_; }
+-	Coord3D maximum() { return maximum_; }
+-	PQP_REAL radius() { return radius_; }
+-	PQP_REAL mass() const {return mass_; }
+-
+-
+-	PQP_REAL				inertia_[3][3];
+-
+-private:
+-
+-	C2A_Model*				c2a_model_;
+-	std::vector<Coord3D>	vertices_;
+-	std::vector<Coord3D>	normals_;
+-	std::vector<int>		triangles_;
+-
+-	ClearConfigurations     clear_conf_;
+-
+-	ModelTriNew				*tri;
+-	Tri                     *last_triangle;  
+-public:
+-	char					name_[100];
+-private:
+-	// bounding box
+-	Coord3D					minimum_;
+-	Coord3D					maximum_;
+-
+-	Coord3D					model_center_;
+-
+-	// bounding sphere
+-	PQP_REAL				radius_;
+-
+-	int						display_list;
+-
+-	PQP_REAL				mass_;
+-	
+-	Coord3D					center_of_mass_;
+-
+-	void ReadTriFile(const char *tris_file);
+-	void ReadOffFile(const char *off_file);
+-};
+-
++#ifndef __MeshObject_h
++#define __MeshObject_h
++
++#include <C2A/LinearMath.h>
++#include <C2A/C2A.h>
++#include <vector>
++#include "PolyDepth/PolyDepth.h"
++
++
++struct ModelTriNew
++{
++  double p0[3], p1[3], p2[3];
++  double n[3];
++};
++
++class MeshObject {
++
++public:
++	friend class Controller;
++
++	MeshObject(const char *file_name);
++	// [replication] Linux port: Wavefront OBJ loader with uniform scale, as used by BerkeleyAutomation/caging
++	MeshObject(const char *obj_file_name, float scale);
++
++
++	MeshObject(const MeshObject& cp);
++	MeshObject() {}
++	
++	virtual ~MeshObject();
++	void Draw();
++
++	
++	std::vector<Coord3D>& vertices() { return vertices_; }
++	std::vector<int>& triangles() { return triangles_; }
++	C2A_Model* c2a_model() { return c2a_model_; }
++
++	Tri*       LastTriangle() { return last_triangle; }
++	ClearConfigurations& clear_conf() { return clear_conf_; }  
++
++
++	Coord3D minimum() { return minimum_; }
++	Coord3D maximum() { return maximum_; }
++	PQP_REAL radius() { return radius_; }
++	PQP_REAL mass() const {return mass_; }
++
++
++	PQP_REAL				inertia_[3][3];
++
++private:
++
++	C2A_Model*				c2a_model_;
++	std::vector<Coord3D>	vertices_;
++	std::vector<Coord3D>	normals_;
++	std::vector<int>		triangles_;
++
++	ClearConfigurations     clear_conf_;
++
++	ModelTriNew				*tri;
++	Tri                     *last_triangle;  
++public:
++	char					name_[100];
++private:
++	// bounding box
++	Coord3D					minimum_;
++	Coord3D					maximum_;
++
++	Coord3D					model_center_;
++
++	// bounding sphere
++	PQP_REAL				radius_;
++
++	int						display_list;
++
++	PQP_REAL				mass_;
++	
++	Coord3D					center_of_mass_;
++
++	void ReadTriFile(const char *tris_file);
++	void ReadOffFile(const char *off_file);
++};
++
+ #endif
+\ No newline at end of file
+diff -ruN orig/PolyDepth/PolyDepth/src/MeshObject.cpp work/PolyDepth/PolyDepth/src/MeshObject.cpp
+--- orig/PolyDepth/PolyDepth/src/MeshObject.cpp	2026-12-05 02:37:47.002836733 +0100
++++ work/PolyDepth/PolyDepth/src/MeshObject.cpp	2026-12-05 02:38:03.249954692 +0100
+@@ -1,493 +1,556 @@
+-#include "PolyDepth/MeshObject.h"
+-#include <gl/gl.h>
+-//
+-
+-inline
+-void
+-VmV(PQP_REAL Vr[3], const PQP_REAL V1[3], const PQP_REAL V2[3])
+-{
+-  Vr[0] = V1[0] - V2[0];
+-  Vr[1] = V1[1] - V2[1];
+-  Vr[2] = V1[2] - V2[2];
+-}
+-
+-inline
+-void
+-VcrossV(PQP_REAL Vr[3], const PQP_REAL V1[3], const PQP_REAL V2[3])
+-{
+-  Vr[0] = V1[1]*V2[2] - V1[2]*V2[1];
+-  Vr[1] = V1[2]*V2[0] - V1[0]*V2[2];
+-  Vr[2] = V1[0]*V2[1] - V1[1]*V2[0];
+-}
+-
+-inline
+-void
+-Vnormalize(PQP_REAL V[3])
+-{
+-  PQP_REAL d = 1.0 / sqrt(V[0]*V[0] + V[1]*V[1] + V[2]*V[2]);
+-  V[0] *= d;
+-  V[1] *= d;
+-  V[2] *= d;
+-}
+-
+-
+-void ComputeMassProperties (const std::vector<Coord3D>& akVertex, 
+-							int ntris,
+-							std::vector<int>& aiIndex, 
+-							bool bBodyCoords, 
+-							PQP_REAL& rfMass,
+-							Coord3D& rkCenter, 
+-							PQP_REAL rkInertia[3][3])
+-{
+-    const PQP_REAL fOneDiv6 = (PQP_REAL)(1.0/6.0);
+-    const PQP_REAL fOneDiv24 = (PQP_REAL)(1.0/24.0);
+-    const PQP_REAL fOneDiv60 = (PQP_REAL)(1.0/60.0);
+-    const PQP_REAL fOneDiv120 = (PQP_REAL)(1.0/120.0);
+-
+-    // order:  1, x, y, z, x^2, y^2, z^2, xy, yz, zx
+-    PQP_REAL afIntegral[10] = { (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0,
+-        (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0 };
+-
+-    const int* piIndex =  const_cast<int*>(&(*(aiIndex.begin())));
+-    int i;
+-    for (i = 0; i < ntris; i++)
+-    {
+-        // get vertices of triangle i
+-        Coord3D kV0 = akVertex[*piIndex++];
+-        Coord3D kV1 = akVertex[*piIndex++];
+-		Coord3D kV2 = akVertex[*piIndex++];
+-
+-        // get cross product of edges
+-        Coord3D kV1mV0 = kV1 - kV0;
+-        Coord3D kV2mV0 = kV2 - kV0;
+-        Coord3D kN = kV1mV0%kV2mV0;
+-
+-        // compute integral terms
+-        PQP_REAL fTmp0, fTmp1, fTmp2;
+-        PQP_REAL fF1x, fF2x, fF3x, fG0x, fG1x, fG2x;
+-        fTmp0 = kV0.X() + kV1.X();
+-        fF1x = fTmp0 + kV2.X();
+-        fTmp1 = kV0.X()*kV0.X();
+-        fTmp2 = fTmp1 + kV1.X()*fTmp0;
+-        fF2x = fTmp2 + kV2.X()*fF1x;
+-        fF3x = kV0.X()*fTmp1 + kV1.X()*fTmp2 + kV2.X()*fF2x;
+-        fG0x = fF2x + kV0.X()*(fF1x + kV0.X());
+-        fG1x = fF2x + kV1.X()*(fF1x + kV1.X());
+-        fG2x = fF2x + kV2.X()*(fF1x + kV2.X());
+-
+-        PQP_REAL fF1y, fF2y, fF3y, fG0y, fG1y, fG2y;
+-        fTmp0 = kV0.Y() + kV1.Y();
+-        fF1y = fTmp0 + kV2.Y();
+-        fTmp1 = kV0.Y()*kV0.Y();
+-        fTmp2 = fTmp1 + kV1.Y()*fTmp0;
+-        fF2y = fTmp2 + kV2.Y()*fF1y;
+-        fF3y = kV0.Y()*fTmp1 + kV1.Y()*fTmp2 + kV2.Y()*fF2y;
+-        fG0y = fF2y + kV0.Y()*(fF1y + kV0.Y());
+-        fG1y = fF2y + kV1.Y()*(fF1y + kV1.Y());
+-        fG2y = fF2y + kV2.Y()*(fF1y + kV2.Y());
+-
+-        PQP_REAL fF1z, fF2z, fF3z, fG0z, fG1z, fG2z;
+-        fTmp0 = kV0.Z() + kV1.Z();
+-        fF1z = fTmp0 + kV2.Z();
+-        fTmp1 = kV0.Z()*kV0.Z();
+-        fTmp2 = fTmp1 + kV1.Z()*fTmp0;
+-        fF2z = fTmp2 + kV2.Z()*fF1z;
+-        fF3z = kV0.Z()*fTmp1 + kV1.Z()*fTmp2 + kV2.Z()*fF2z;
+-        fG0z = fF2z + kV0.Z()*(fF1z + kV0.Z());
+-        fG1z = fF2z + kV1.Z()*(fF1z + kV1.Z());
+-        fG2z = fF2z + kV2.Z()*(fF1z + kV2.Z());
+-
+-        // update integrals
+-        afIntegral[0] += kN.X()*fF1x;
+-        afIntegral[1] += kN.X()*fF2x;
+-        afIntegral[2] += kN.Y()*fF2y;
+-        afIntegral[3] += kN.Z()*fF2z;
+-        afIntegral[4] += kN.X()*fF3x;
+-        afIntegral[5] += kN.Y()*fF3y;
+-        afIntegral[6] += kN.Z()*fF3z;
+-        afIntegral[7] += kN.X()*(kV0.Y()*fG0x + kV1.Y()*fG1x + kV2.Y()*fG2x);
+-        afIntegral[8] += kN.Y()*(kV0.Z()*fG0y + kV1.Z()*fG1y + kV2.Z()*fG2y);
+-        afIntegral[9] += kN.Z()*(kV0.X()*fG0z + kV1.X()*fG1z + kV2.X()*fG2z);
+-    }
+-
+-    afIntegral[0] *= fOneDiv6;
+-    afIntegral[1] *= fOneDiv24;
+-    afIntegral[2] *= fOneDiv24;
+-    afIntegral[3] *= fOneDiv24;
+-    afIntegral[4] *= fOneDiv60;
+-    afIntegral[5] *= fOneDiv60;
+-    afIntegral[6] *= fOneDiv60;
+-    afIntegral[7] *= fOneDiv120;
+-    afIntegral[8] *= fOneDiv120;
+-    afIntegral[9] *= fOneDiv120;
+-
+-    // mass
+-    rfMass = afIntegral[0];
+-
+-    // center of mass
+-    rkCenter =
+-        Coord3D(afIntegral[1],afIntegral[2],afIntegral[3])/rfMass;
+-
+-    // inertia relative to world origin
+-    rkInertia[0][0] = afIntegral[5] + afIntegral[6];
+-    rkInertia[0][1] = -afIntegral[7];
+-    rkInertia[0][2] = -afIntegral[9];
+-    rkInertia[1][0] = rkInertia[0][1];
+-    rkInertia[1][1] = afIntegral[4] + afIntegral[6];
+-    rkInertia[1][2] = -afIntegral[8];
+-    rkInertia[2][0] = rkInertia[0][2];
+-    rkInertia[2][1] = rkInertia[1][2];
+-    rkInertia[2][2] = afIntegral[4] + afIntegral[5];
+-
+-    // inertia relative to center of mass
+-    if ( bBodyCoords )
+-    {
+-        rkInertia[0][0] -= rfMass*(rkCenter.Y()*rkCenter.Y() +
+-            rkCenter.Z()*rkCenter.Z());
+-        rkInertia[0][1] += rfMass*rkCenter.X()*rkCenter.Y();
+-        rkInertia[0][2] += rfMass*rkCenter.Z()*rkCenter.X();
+-        rkInertia[1][0] = rkInertia[0][1];
+-        rkInertia[1][1] -= rfMass*(rkCenter.Z()*rkCenter.Z() +
+-            rkCenter.X()*rkCenter.X());
+-        rkInertia[1][2] += rfMass*rkCenter.Y()*rkCenter.Z();
+-        rkInertia[2][0] = rkInertia[0][2];
+-        rkInertia[2][1] = rkInertia[1][2];
+-        rkInertia[2][2] -= rfMass*(rkCenter.X()*rkCenter.X() +
+-            rkCenter.Y()*rkCenter.Y());
+-    }
+-}
+-
+-
+-void MeshObject::ReadTriFile(const char *tris_file)
+-{
+-  FILE *fp = fopen(tris_file,"r");
+-  if (fp == NULL)
+-  { 
+-    fprintf(stderr,"Model Constructor: Couldn't open %s\n",tris_file); 
+-    exit(-1); 
+-  }
+-
+-//  fscanf(fp,"%d",&ntris);
+- 
+-  char str[10];
+-  int nvertics,ntris;
+-  int i,i1,i2,i3;
+-  PQP_REAL a,b,c;
+-  fscanf(fp,"%s",str);
+-  fscanf(fp,"%d",&nvertics);
+-  fscanf(fp,"%d",&ntris);
+-   tri = new ModelTriNew[ntris];
+-  
+-  //PQP_REAL *p=new PQP_REAL[3*nvertics];
+-  for (i = 0; i < nvertics; i++)
+-  {
+-	  fscanf(fp,"%lf %lf %lf",&a,&b,&c);
+-	  //p[3*i+0] = a;
+-	  //p[3*i+1] = b;
+-	  //p[3*i+2] = c;
+-	  
+-	  
+-  }
+-  
+-  // ntris: numbers of triangles 
+-  //P1 the one vertex, P2 P3
+-  for (i = 0; i < ntris; i++)
+-  {
+-	  fscanf(fp,"%d %d %d", &i1,&i2,&i3);
+-	  tri[i].p0[0] = vertices_[i1][0]; //p[i1*3];
+-	  tri[i].p0[1] = vertices_[i1][1]; // p[i1*3+1];
+-	  tri[i].p0[2] = vertices_[i1][2]; // p[i1*3+2];
+-	  
+-	  tri[i].p1[0] = vertices_[i2][0]; // p[i2*3];
+-	  tri[i].p1[1] = vertices_[i2][1]; // p[i2*3+1];
+-	  tri[i].p1[2] = vertices_[i2][2]; // p[i2*3+2];
+-	  
+-	  tri[i].p2[0] = vertices_[i3][0]; // p[i3*3];
+-	  tri[i].p2[1] = vertices_[i3][1]; // p[i3*3+1];
+-	  tri[i].p2[2] = vertices_[i3][2]; // p[i3*3+2];
+-	  PQP_REAL a[3],b[3];
+-      VmV(a,tri[i].p1,tri[i].p0);
+-      VmV(b,tri[i].p2,tri[i].p0);
+-      VcrossV(tri[i].n,a,b);
+-      Vnormalize(tri[i].n);
+-  }
+-  
+-  
+-  fclose(fp);
+-  //delete []p;
+-
+-  // generate display list
+-
+-  display_list = glGenLists(1);
+-  glNewList(display_list,GL_COMPILE);
+-  glBegin(GL_TRIANGLES);
+-  for (i = 0; i < ntris; i++)
+-  {
+-    glNormal3dv(tri[i].n);
+-    glVertex3dv(tri[i].p0);
+-    glVertex3dv(tri[i].p1);
+-    glVertex3dv(tri[i].p2);
+-  }
+-  glEnd();
+-  glEndList();  
+-}
+-
+-void MeshObject::ReadOffFile(const char *off_file)
+-{
+-  FILE *fp = fopen(off_file,"r");
+-  if (fp == NULL)
+-  { 
+-    fprintf(stderr,"Model Constructor: Couldn't open %s\n",off_file); 
+-    exit(-1); 
+-  }
+-
+-//  fscanf(fp,"%d",&ntris);
+- 
+-  char str[10];
+-  int nvertics,ntris;
+-  int i,i1,i2,i3;
+-  PQP_REAL a,b,c;
+-  fscanf(fp,"%s",str);
+-  fscanf(fp,"%d",&nvertics);
+-  fscanf(fp,"%d",&ntris);
+-  fscanf(fp,"%d", &i); // dummy
+-   tri = new ModelTriNew[ntris];
+-  
+-  //PQP_REAL *p=new PQP_REAL[3*nvertics];
+-  for (i = 0; i < nvertics; i++)
+-  {
+-	  fscanf(fp,"%lf %lf %lf",&a,&b,&c);
+-	  //p[3*i+0] = a;
+-	  //p[3*i+1] = b;
+-	  //p[3*i+2] = c;
+-	  
+-	  
+-  }
+-  
+-  // ntris: numbers of triangles 
+-  //P1 the one vertex, P2 P3
+-  for (i = 0; i < ntris; i++)
+-  {
+-	  int temp;
+-
+-	  fscanf(fp,"%d %d %d %d", &temp, &i1,&i2,&i3);
+-
+-
+-	  tri[i].p0[0] = vertices_[i1][0]; //p[i1*3];
+-	  tri[i].p0[1] = vertices_[i1][1]; // p[i1*3+1];
+-	  tri[i].p0[2] = vertices_[i1][2]; // p[i1*3+2];
+-	  
+-	  tri[i].p1[0] = vertices_[i2][0]; // p[i2*3];
+-	  tri[i].p1[1] = vertices_[i2][1]; // p[i2*3+1];
+-	  tri[i].p1[2] = vertices_[i2][2]; // p[i2*3+2];
+-	  
+-	  tri[i].p2[0] = vertices_[i3][0]; // p[i3*3];
+-	  tri[i].p2[1] = vertices_[i3][1]; // p[i3*3+1];
+-	  tri[i].p2[2] = vertices_[i3][2]; // p[i3*3+2];
+-
+-	  PQP_REAL a[3],b[3];
+-      VmV(a,tri[i].p1,tri[i].p0);
+-      VmV(b,tri[i].p2,tri[i].p0);
+-      VcrossV(tri[i].n,a,b);
+-      Vnormalize(tri[i].n);
+-  }
+-  
+-  
+-  fclose(fp);
+-  //delete []p;
+-
+-  // generate display list
+-
+-  display_list = glGenLists(1);
+-  glNewList(display_list,GL_COMPILE);
+-  glBegin(GL_TRIANGLES);
+-  for (i = 0; i < ntris; i++)
+-  {
+-    glNormal3dv(tri[i].n);
+-    glVertex3dv(tri[i].p0);
+-    glVertex3dv(tri[i].p1);
+-    glVertex3dv(tri[i].p2);
+-  }
+-  glEnd();
+-  glEndList();  
+-
+-}
+-
+-MeshObject::MeshObject(const MeshObject& cp)
+-: c2a_model_(cp.c2a_model_), 
+-  vertices_(cp.vertices_),
+-  normals_(cp.normals_),
+-  triangles_(cp.triangles_),
+-  clear_conf_(cp.clear_conf_),
+-  tri(cp.tri),
+-  minimum_(cp.minimum_),
+-  maximum_(cp.maximum_),
+-  model_center_(cp.model_center_),
+-  radius_(cp.radius_),
+-  display_list(cp.display_list),
+-  center_of_mass_(cp.center_of_mass_),
+-  mass_(cp.mass_),
+-  last_triangle(cp.last_triangle)
+-{
+-	for (int i = 0 ; i < 3 ; i++)
+-		for (int j = 0 ; j < 3 ; j++)
+-			inertia_[i][j] = cp.inertia_[i][j];
+-}
+-
+-MeshObject::MeshObject(const char *modelFile1)
+-: clear_conf_(), vertices_(), triangles_(), normals_()
+-{
+-	FILE *fp;
+-	int ntris, nvertics;
+-	PQP_REAL a, b, c;
+-	char str[100];
+-	PQP_REAL p1[3],p2[3],p3[3];
+-
+-	int i1,i2,i3;
+-
+-	// model 1
+-
+-	strcpy(name_, modelFile1);
+-	printf("reading the file: %s\n",modelFile1);
+-	int len = strlen(modelFile1);
+-	bool tri_model1 = true;
+-
+-	if (!strcmp(&modelFile1[len-3],"OFF") || !strcmp(&modelFile1[len-3],"off"))
+-		tri_model1 = false;
+-
+-	c2a_model_ = new C2A_Model();
+-	int tmp;
+-
+-	fp = fopen(modelFile1,"r");
+-	if (!fp) {
+-		printf("file %s does not exist\n", modelFile1);
+-		exit(0);
+-	}
+-
+-	fscanf(fp,"%s",str);
+-	fscanf(fp,"%d",&nvertics);
+-	fscanf(fp,"%d",&ntris);
+-	if (!tri_model1)
+-		fscanf(fp,"%d",&tmp);
+-
+-	printf("building the C2A_BVH for the model: %s\n",modelFile1);
+-
+-	vertices_.resize(nvertics);
+-	model_center_ = Coord3D(0,0,0);
+-
+-	for (int i = 0; i < nvertics; i++)
+-	{
+-		fscanf(fp,"%lf %lf %lf",&a,&b,&c);
+-
+-		Coord3D aa((PQP_REAL)a, (PQP_REAL)b, (PQP_REAL)c);
+-		model_center_ += aa;
+-		vertices_[i].Set_Value((PQP_REAL)a, (PQP_REAL)b, (PQP_REAL)c );
+-
+-	}
+-
+-	model_center_ /= (PQP_REAL)nvertics;
+-
+-	// ntris: numbers of triangles 
+-	//P1 the one vertex, P2 P3
+-	for (int i = 0; i < ntris; i++)
+-	{
+-		int tmp;
+-		if (!tri_model1) {
+-			fscanf(fp,"%d %d %d %d",&tmp, &i1,&i2,&i3);
+-		}
+-		else {
+-			fscanf(fp,"%d %d %d",&i1,&i2,&i3);
+-		}
+-		triangles_.push_back(i1);
+-		triangles_.push_back(i2);
+-		triangles_.push_back(i3);
+-	}
+-
+-	fclose(fp);
+-
+-	ComputeMassProperties(vertices_, ntris, triangles_, false, mass_, center_of_mass_, inertia_);
+-	printf("center of mass of this object %f %f %f\n", center_of_mass_.X(), center_of_mass_.Y(), center_of_mass_.Z());
+-	printf("inertia\n %f %f %f\n %f %f %f\n %f %f %f\n", inertia_[0][0], inertia_[0][1], inertia_[0][2], inertia_[1][0], inertia_[1][1], inertia_[1][2],inertia_[2][0], inertia_[2][1], inertia_[2][2]);
+-
+-	for (int i = 0 ; i < vertices_.size() ; i++) {
+-		vertices_[i] = vertices_[i] - center_of_mass_;
+-	}
+-	// read them for rendering
+-	if (tri_model1) {
+-		ReadTriFile(modelFile1);
+-	}
+-	else {
+-		ReadOffFile(modelFile1);
+-	}
+-
+-
+-
+-	c2a_model_->BeginModel();
+-
+-	int count = 0;
+-	for (int i = 0 ; i < ntris ; i++) {
+-		i1 = triangles_[count]; count++;
+-		i2 = triangles_[count]; count++;
+-		i3 = triangles_[count]; count++;
+-
+-		p1[0] = vertices_[i1][0]; //p[i1*3];
+-		p1[1] = vertices_[i1][1]; // p[i1*3+1];
+-		p1[2] = vertices_[i1][2]; // p[i1*3+2];
+-
+-		p2[0] = vertices_[i2][0]; // p[i2*3];
+-		p2[1] = vertices_[i2][1]; // p[i2*3+1];
+-		p2[2] = vertices_[i2][2]; // p[i2*3+2];
+-
+-		p3[0] = vertices_[i3][0]; // p[i3*3];
+-		p3[1] = vertices_[i3][1]; // p[i3*3+1];
+-		p3[2] = vertices_[i3][2]; // p[i3*3+2];
+-
+-		c2a_model_->AddTri(p1,p2,p3,i,i1,i2,i3);
+-	}
+-	c2a_model_->EndModel(); 
+-
+-	last_triangle = c2a_model_->last_tri;
+-
+-	//ComputeMassProperties(vertices_, ntris, triangles_, false, mass_, center_of_mass_, inertia_);
+-
+-#ifndef _MAXDOUBLE
+-#define _MAXDOUBLE	((double)1.7976931348623158e+308)
+-#endif
+-
+-#define _MINFLOAT	((float)1.17549435e-38)
+-#define _MINDOUBLE	((double)2.2250738585072014e-308)
+-
+-    minimum_ = Coord3D(_MAXDOUBLE, _MAXDOUBLE, _MAXDOUBLE);
+-    maximum_ = Coord3D(-_MAXDOUBLE, -_MAXDOUBLE, -_MAXDOUBLE);
+-
+-	radius_ = 0.0;
+-	for (int i = 0 ; i < vertices_.size() ; i++) {
+-		Coord3D pt = vertices_[i];
+-		PQP_REAL len = pt.Length();
+-		
+-		if (len > radius_) radius_ = len;
+-
+-		if (pt[0] < minimum_[0]) minimum_[0] = pt[0];
+-		if (pt[1] < minimum_[1]) minimum_[1] = pt[1];
+-		if (pt[2] < minimum_[2]) minimum_[2] = pt[2];
+-		if (pt[0] > maximum_[0]) maximum_[0] = pt[0];
+-		if (pt[1] > maximum_[1]) maximum_[1] = pt[1];
+-		if (pt[2] > maximum_[2]) maximum_[2] = pt[2];
+-	}
+-
+-	printf("bounding %f %f %f, %f %f %f\n", minimum_[0], minimum_[1], minimum_[2], maximum_[0], maximum_[1], maximum_[2]);
+-}
+-
+-
+-
+-
+-MeshObject::~MeshObject()
+-{
+-  delete [] tri;
+-}
+-
+-void
+-MeshObject::Draw()
+-{
+-  glCallList(display_list);
+-}
++#include "PolyDepth/MeshObject.h"
++#include <GL/gl.h>
++#include <string.h>
++#include <stdio.h>
++//
++
++inline
++void
++VmV(PQP_REAL Vr[3], const PQP_REAL V1[3], const PQP_REAL V2[3])
++{
++  Vr[0] = V1[0] - V2[0];
++  Vr[1] = V1[1] - V2[1];
++  Vr[2] = V1[2] - V2[2];
++}
++
++inline
++void
++VcrossV(PQP_REAL Vr[3], const PQP_REAL V1[3], const PQP_REAL V2[3])
++{
++  Vr[0] = V1[1]*V2[2] - V1[2]*V2[1];
++  Vr[1] = V1[2]*V2[0] - V1[0]*V2[2];
++  Vr[2] = V1[0]*V2[1] - V1[1]*V2[0];
++}
++
++inline
++void
++Vnormalize(PQP_REAL V[3])
++{
++  PQP_REAL d = 1.0 / sqrt(V[0]*V[0] + V[1]*V[1] + V[2]*V[2]);
++  V[0] *= d;
++  V[1] *= d;
++  V[2] *= d;
++}
++
++
++void ComputeMassProperties (const std::vector<Coord3D>& akVertex, 
++							int ntris,
++							std::vector<int>& aiIndex, 
++							bool bBodyCoords, 
++							PQP_REAL& rfMass,
++							Coord3D& rkCenter, 
++							PQP_REAL rkInertia[3][3])
++{
++    const PQP_REAL fOneDiv6 = (PQP_REAL)(1.0/6.0);
++    const PQP_REAL fOneDiv24 = (PQP_REAL)(1.0/24.0);
++    const PQP_REAL fOneDiv60 = (PQP_REAL)(1.0/60.0);
++    const PQP_REAL fOneDiv120 = (PQP_REAL)(1.0/120.0);
++
++    // order:  1, x, y, z, x^2, y^2, z^2, xy, yz, zx
++    PQP_REAL afIntegral[10] = { (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0,
++        (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0, (PQP_REAL)0.0 };
++
++    const int* piIndex =  const_cast<int*>(&(*(aiIndex.begin())));
++    int i;
++    for (i = 0; i < ntris; i++)
++    {
++        // get vertices of triangle i
++        Coord3D kV0 = akVertex[*piIndex++];
++        Coord3D kV1 = akVertex[*piIndex++];
++		Coord3D kV2 = akVertex[*piIndex++];
++
++        // get cross product of edges
++        Coord3D kV1mV0 = kV1 - kV0;
++        Coord3D kV2mV0 = kV2 - kV0;
++        Coord3D kN = kV1mV0%kV2mV0;
++
++        // compute integral terms
++        PQP_REAL fTmp0, fTmp1, fTmp2;
++        PQP_REAL fF1x, fF2x, fF3x, fG0x, fG1x, fG2x;
++        fTmp0 = kV0.X() + kV1.X();
++        fF1x = fTmp0 + kV2.X();
++        fTmp1 = kV0.X()*kV0.X();
++        fTmp2 = fTmp1 + kV1.X()*fTmp0;
++        fF2x = fTmp2 + kV2.X()*fF1x;
++        fF3x = kV0.X()*fTmp1 + kV1.X()*fTmp2 + kV2.X()*fF2x;
++        fG0x = fF2x + kV0.X()*(fF1x + kV0.X());
++        fG1x = fF2x + kV1.X()*(fF1x + kV1.X());
++        fG2x = fF2x + kV2.X()*(fF1x + kV2.X());
++
++        PQP_REAL fF1y, fF2y, fF3y, fG0y, fG1y, fG2y;
++        fTmp0 = kV0.Y() + kV1.Y();
++        fF1y = fTmp0 + kV2.Y();
++        fTmp1 = kV0.Y()*kV0.Y();
++        fTmp2 = fTmp1 + kV1.Y()*fTmp0;
++        fF2y = fTmp2 + kV2.Y()*fF1y;
++        fF3y = kV0.Y()*fTmp1 + kV1.Y()*fTmp2 + kV2.Y()*fF2y;
++        fG0y = fF2y + kV0.Y()*(fF1y + kV0.Y());
++        fG1y = fF2y + kV1.Y()*(fF1y + kV1.Y());
++        fG2y = fF2y + kV2.Y()*(fF1y + kV2.Y());
++
++        PQP_REAL fF1z, fF2z, fF3z, fG0z, fG1z, fG2z;
++        fTmp0 = kV0.Z() + kV1.Z();
++        fF1z = fTmp0 + kV2.Z();
++        fTmp1 = kV0.Z()*kV0.Z();
++        fTmp2 = fTmp1 + kV1.Z()*fTmp0;
++        fF2z = fTmp2 + kV2.Z()*fF1z;
++        fF3z = kV0.Z()*fTmp1 + kV1.Z()*fTmp2 + kV2.Z()*fF2z;
++        fG0z = fF2z + kV0.Z()*(fF1z + kV0.Z());
++        fG1z = fF2z + kV1.Z()*(fF1z + kV1.Z());
++        fG2z = fF2z + kV2.Z()*(fF1z + kV2.Z());
++
++        // update integrals
++        afIntegral[0] += kN.X()*fF1x;
++        afIntegral[1] += kN.X()*fF2x;
++        afIntegral[2] += kN.Y()*fF2y;
++        afIntegral[3] += kN.Z()*fF2z;
++        afIntegral[4] += kN.X()*fF3x;
++        afIntegral[5] += kN.Y()*fF3y;
++        afIntegral[6] += kN.Z()*fF3z;
++        afIntegral[7] += kN.X()*(kV0.Y()*fG0x + kV1.Y()*fG1x + kV2.Y()*fG2x);
++        afIntegral[8] += kN.Y()*(kV0.Z()*fG0y + kV1.Z()*fG1y + kV2.Z()*fG2y);
++        afIntegral[9] += kN.Z()*(kV0.X()*fG0z + kV1.X()*fG1z + kV2.X()*fG2z);
++    }
++
++    afIntegral[0] *= fOneDiv6;
++    afIntegral[1] *= fOneDiv24;
++    afIntegral[2] *= fOneDiv24;
++    afIntegral[3] *= fOneDiv24;
++    afIntegral[4] *= fOneDiv60;
++    afIntegral[5] *= fOneDiv60;
++    afIntegral[6] *= fOneDiv60;
++    afIntegral[7] *= fOneDiv120;
++    afIntegral[8] *= fOneDiv120;
++    afIntegral[9] *= fOneDiv120;
++
++    // mass
++    rfMass = afIntegral[0];
++
++    // center of mass
++    rkCenter =
++        Coord3D(afIntegral[1],afIntegral[2],afIntegral[3])/rfMass;
++
++    // inertia relative to world origin
++    rkInertia[0][0] = afIntegral[5] + afIntegral[6];
++    rkInertia[0][1] = -afIntegral[7];
++    rkInertia[0][2] = -afIntegral[9];
++    rkInertia[1][0] = rkInertia[0][1];
++    rkInertia[1][1] = afIntegral[4] + afIntegral[6];
++    rkInertia[1][2] = -afIntegral[8];
++    rkInertia[2][0] = rkInertia[0][2];
++    rkInertia[2][1] = rkInertia[1][2];
++    rkInertia[2][2] = afIntegral[4] + afIntegral[5];
++
++    // inertia relative to center of mass
++    if ( bBodyCoords )
++    {
++        rkInertia[0][0] -= rfMass*(rkCenter.Y()*rkCenter.Y() +
++            rkCenter.Z()*rkCenter.Z());
++        rkInertia[0][1] += rfMass*rkCenter.X()*rkCenter.Y();
++        rkInertia[0][2] += rfMass*rkCenter.Z()*rkCenter.X();
++        rkInertia[1][0] = rkInertia[0][1];
++        rkInertia[1][1] -= rfMass*(rkCenter.Z()*rkCenter.Z() +
++            rkCenter.X()*rkCenter.X());
++        rkInertia[1][2] += rfMass*rkCenter.Y()*rkCenter.Z();
++        rkInertia[2][0] = rkInertia[0][2];
++        rkInertia[2][1] = rkInertia[1][2];
++        rkInertia[2][2] -= rfMass*(rkCenter.X()*rkCenter.X() +
++            rkCenter.Y()*rkCenter.Y());
++    }
++}
++
++
++void MeshObject::ReadTriFile(const char *tris_file)
++{
++  FILE *fp = fopen(tris_file,"r");
++  if (fp == NULL)
++  { 
++    fprintf(stderr,"Model Constructor: Couldn't open %s\n",tris_file); 
++    exit(-1); 
++  }
++
++//  fscanf(fp,"%d",&ntris);
++ 
++  char str[10];
++  int nvertics,ntris;
++  int i,i1,i2,i3;
++  PQP_REAL a,b,c;
++  fscanf(fp,"%s",str);
++  fscanf(fp,"%d",&nvertics);
++  fscanf(fp,"%d",&ntris);
++   tri = new ModelTriNew[ntris];
++  
++  //PQP_REAL *p=new PQP_REAL[3*nvertics];
++  for (i = 0; i < nvertics; i++)
++  {
++	  fscanf(fp,"%lf %lf %lf",&a,&b,&c);
++	  //p[3*i+0] = a;
++	  //p[3*i+1] = b;
++	  //p[3*i+2] = c;
++	  
++	  
++  }
++  
++  // ntris: numbers of triangles 
++  //P1 the one vertex, P2 P3
++  for (i = 0; i < ntris; i++)
++  {
++	  fscanf(fp,"%d %d %d", &i1,&i2,&i3);
++	  tri[i].p0[0] = vertices_[i1][0]; //p[i1*3];
++	  tri[i].p0[1] = vertices_[i1][1]; // p[i1*3+1];
++	  tri[i].p0[2] = vertices_[i1][2]; // p[i1*3+2];
++	  
++	  tri[i].p1[0] = vertices_[i2][0]; // p[i2*3];
++	  tri[i].p1[1] = vertices_[i2][1]; // p[i2*3+1];
++	  tri[i].p1[2] = vertices_[i2][2]; // p[i2*3+2];
++	  
++	  tri[i].p2[0] = vertices_[i3][0]; // p[i3*3];
++	  tri[i].p2[1] = vertices_[i3][1]; // p[i3*3+1];
++	  tri[i].p2[2] = vertices_[i3][2]; // p[i3*3+2];
++	  PQP_REAL a[3],b[3];
++      VmV(a,tri[i].p1,tri[i].p0);
++      VmV(b,tri[i].p2,tri[i].p0);
++      VcrossV(tri[i].n,a,b);
++      Vnormalize(tri[i].n);
++  }
++  
++  
++  fclose(fp);
++  //delete []p;
++
++  // generate display list
++
++  display_list = glGenLists(1);
++  glNewList(display_list,GL_COMPILE);
++  glBegin(GL_TRIANGLES);
++  for (i = 0; i < ntris; i++)
++  {
++    glNormal3dv(tri[i].n);
++    glVertex3dv(tri[i].p0);
++    glVertex3dv(tri[i].p1);
++    glVertex3dv(tri[i].p2);
++  }
++  glEnd();
++  glEndList();  
++}
++
++void MeshObject::ReadOffFile(const char *off_file)
++{
++  FILE *fp = fopen(off_file,"r");
++  if (fp == NULL)
++  { 
++    fprintf(stderr,"Model Constructor: Couldn't open %s\n",off_file); 
++    exit(-1); 
++  }
++
++//  fscanf(fp,"%d",&ntris);
++ 
++  char str[10];
++  int nvertics,ntris;
++  int i,i1,i2,i3;
++  PQP_REAL a,b,c;
++  fscanf(fp,"%s",str);
++  fscanf(fp,"%d",&nvertics);
++  fscanf(fp,"%d",&ntris);
++  fscanf(fp,"%d", &i); // dummy
++   tri = new ModelTriNew[ntris];
++  
++  //PQP_REAL *p=new PQP_REAL[3*nvertics];
++  for (i = 0; i < nvertics; i++)
++  {
++	  fscanf(fp,"%lf %lf %lf",&a,&b,&c);
++	  //p[3*i+0] = a;
++	  //p[3*i+1] = b;
++	  //p[3*i+2] = c;
++	  
++	  
++  }
++  
++  // ntris: numbers of triangles 
++  //P1 the one vertex, P2 P3
++  for (i = 0; i < ntris; i++)
++  {
++	  int temp;
++
++	  fscanf(fp,"%d %d %d %d", &temp, &i1,&i2,&i3);
++
++
++	  tri[i].p0[0] = vertices_[i1][0]; //p[i1*3];
++	  tri[i].p0[1] = vertices_[i1][1]; // p[i1*3+1];
++	  tri[i].p0[2] = vertices_[i1][2]; // p[i1*3+2];
++	  
++	  tri[i].p1[0] = vertices_[i2][0]; // p[i2*3];
++	  tri[i].p1[1] = vertices_[i2][1]; // p[i2*3+1];
++	  tri[i].p1[2] = vertices_[i2][2]; // p[i2*3+2];
++	  
++	  tri[i].p2[0] = vertices_[i3][0]; // p[i3*3];
++	  tri[i].p2[1] = vertices_[i3][1]; // p[i3*3+1];
++	  tri[i].p2[2] = vertices_[i3][2]; // p[i3*3+2];
++
++	  PQP_REAL a[3],b[3];
++      VmV(a,tri[i].p1,tri[i].p0);
++      VmV(b,tri[i].p2,tri[i].p0);
++      VcrossV(tri[i].n,a,b);
++      Vnormalize(tri[i].n);
++  }
++  
++  
++  fclose(fp);
++  //delete []p;
++
++  // generate display list
++
++  display_list = glGenLists(1);
++  glNewList(display_list,GL_COMPILE);
++  glBegin(GL_TRIANGLES);
++  for (i = 0; i < ntris; i++)
++  {
++    glNormal3dv(tri[i].n);
++    glVertex3dv(tri[i].p0);
++    glVertex3dv(tri[i].p1);
++    glVertex3dv(tri[i].p2);
++  }
++  glEnd();
++  glEndList();  
++
++}
++
++MeshObject::MeshObject(const MeshObject& cp)
++: c2a_model_(cp.c2a_model_), 
++  vertices_(cp.vertices_),
++  normals_(cp.normals_),
++  triangles_(cp.triangles_),
++  clear_conf_(cp.clear_conf_),
++  tri(cp.tri),
++  minimum_(cp.minimum_),
++  maximum_(cp.maximum_),
++  model_center_(cp.model_center_),
++  radius_(cp.radius_),
++  display_list(cp.display_list),
++  center_of_mass_(cp.center_of_mass_),
++  mass_(cp.mass_),
++  last_triangle(cp.last_triangle)
++{
++	for (int i = 0 ; i < 3 ; i++)
++		for (int j = 0 ; j < 3 ; j++)
++			inertia_[i][j] = cp.inertia_[i][j];
++}
++
++MeshObject::MeshObject(const char *modelFile1)
++: clear_conf_(), vertices_(), triangles_(), normals_()
++{
++	FILE *fp;
++	int ntris, nvertics;
++	PQP_REAL a, b, c;
++	char str[100];
++	PQP_REAL p1[3],p2[3],p3[3];
++
++	int i1,i2,i3;
++
++	// model 1
++
++	strcpy(name_, modelFile1);
++	printf("reading the file: %s\n",modelFile1);
++	int len = strlen(modelFile1);
++	bool tri_model1 = true;
++
++	if (!strcmp(&modelFile1[len-3],"OFF") || !strcmp(&modelFile1[len-3],"off"))
++		tri_model1 = false;
++
++	c2a_model_ = new C2A_Model();
++	int tmp;
++
++	fp = fopen(modelFile1,"r");
++	if (!fp) {
++		printf("file %s does not exist\n", modelFile1);
++		exit(0);
++	}
++
++	fscanf(fp,"%s",str);
++	fscanf(fp,"%d",&nvertics);
++	fscanf(fp,"%d",&ntris);
++	if (!tri_model1)
++		fscanf(fp,"%d",&tmp);
++
++	printf("building the C2A_BVH for the model: %s\n",modelFile1);
++
++	vertices_.resize(nvertics);
++	model_center_ = Coord3D(0,0,0);
++
++	for (int i = 0; i < nvertics; i++)
++	{
++		fscanf(fp,"%lf %lf %lf",&a,&b,&c);
++
++		Coord3D aa((PQP_REAL)a, (PQP_REAL)b, (PQP_REAL)c);
++		model_center_ += aa;
++		vertices_[i].Set_Value((PQP_REAL)a, (PQP_REAL)b, (PQP_REAL)c );
++
++	}
++
++	model_center_ /= (PQP_REAL)nvertics;
++
++	// ntris: numbers of triangles 
++	//P1 the one vertex, P2 P3
++	for (int i = 0; i < ntris; i++)
++	{
++		int tmp;
++		if (!tri_model1) {
++			fscanf(fp,"%d %d %d %d",&tmp, &i1,&i2,&i3);
++		}
++		else {
++			fscanf(fp,"%d %d %d",&i1,&i2,&i3);
++		}
++		triangles_.push_back(i1);
++		triangles_.push_back(i2);
++		triangles_.push_back(i3);
++	}
++
++	fclose(fp);
++
++	ComputeMassProperties(vertices_, ntris, triangles_, false, mass_, center_of_mass_, inertia_);
++	printf("center of mass of this object %f %f %f\n", center_of_mass_.X(), center_of_mass_.Y(), center_of_mass_.Z());
++	printf("inertia\n %f %f %f\n %f %f %f\n %f %f %f\n", inertia_[0][0], inertia_[0][1], inertia_[0][2], inertia_[1][0], inertia_[1][1], inertia_[1][2],inertia_[2][0], inertia_[2][1], inertia_[2][2]);
++
++	for (int i = 0 ; i < vertices_.size() ; i++) {
++		vertices_[i] = vertices_[i] - center_of_mass_;
++	}
++	// read them for rendering
++	if (tri_model1) {
++		ReadTriFile(modelFile1);
++	}
++	else {
++		ReadOffFile(modelFile1);
++	}
++
++
++
++	c2a_model_->BeginModel();
++
++	int count = 0;
++	for (int i = 0 ; i < ntris ; i++) {
++		i1 = triangles_[count]; count++;
++		i2 = triangles_[count]; count++;
++		i3 = triangles_[count]; count++;
++
++		p1[0] = vertices_[i1][0]; //p[i1*3];
++		p1[1] = vertices_[i1][1]; // p[i1*3+1];
++		p1[2] = vertices_[i1][2]; // p[i1*3+2];
++
++		p2[0] = vertices_[i2][0]; // p[i2*3];
++		p2[1] = vertices_[i2][1]; // p[i2*3+1];
++		p2[2] = vertices_[i2][2]; // p[i2*3+2];
++
++		p3[0] = vertices_[i3][0]; // p[i3*3];
++		p3[1] = vertices_[i3][1]; // p[i3*3+1];
++		p3[2] = vertices_[i3][2]; // p[i3*3+2];
++
++		c2a_model_->AddTri(p1,p2,p3,i,i1,i2,i3);
++	}
++	c2a_model_->EndModel(); 
++
++	last_triangle = c2a_model_->last_tri;
++
++	//ComputeMassProperties(vertices_, ntris, triangles_, false, mass_, center_of_mass_, inertia_);
++
++#ifndef _MAXDOUBLE
++#define _MAXDOUBLE	((double)1.7976931348623158e+308)
++#endif
++
++#define _MINFLOAT	((float)1.17549435e-38)
++#define _MINDOUBLE	((double)2.2250738585072014e-308)
++
++    minimum_ = Coord3D(_MAXDOUBLE, _MAXDOUBLE, _MAXDOUBLE);
++    maximum_ = Coord3D(-_MAXDOUBLE, -_MAXDOUBLE, -_MAXDOUBLE);
++
++	radius_ = 0.0;
++	for (int i = 0 ; i < vertices_.size() ; i++) {
++		Coord3D pt = vertices_[i];
++		PQP_REAL len = pt.Length();
++		
++		if (len > radius_) radius_ = len;
++
++		if (pt[0] < minimum_[0]) minimum_[0] = pt[0];
++		if (pt[1] < minimum_[1]) minimum_[1] = pt[1];
++		if (pt[2] < minimum_[2]) minimum_[2] = pt[2];
++		if (pt[0] > maximum_[0]) maximum_[0] = pt[0];
++		if (pt[1] > maximum_[1]) maximum_[1] = pt[1];
++		if (pt[2] > maximum_[2]) maximum_[2] = pt[2];
++	}
++
++	printf("bounding %f %f %f, %f %f %f\n", minimum_[0], minimum_[1], minimum_[2], maximum_[0], maximum_[1], maximum_[2]);
++}
++
++
++
++
++// [replication] OBJ constructor (reconstructed; the Berkeley fork of PolyDepth is not public).
++// Reads 'v x y z' and triangular 'f a b c' (1-based, optional /tex/normal), scales, centres the
++// vertices on their centroid (same convention as Mesh::CenterFCLVertices in caging) and builds the C2A BVH.
++MeshObject::MeshObject(const char *obj_file, float scale)
++: clear_conf_(), vertices_(), normals_(), triangles_(), tri(NULL), last_triangle(NULL), display_list(0)
++{
++	strncpy(name_, obj_file, 99); name_[99] = 0;
++	FILE *fp = fopen(obj_file, "r");
++	if (!fp) { printf("file %s does not exist\n", obj_file); exit(0); }
++	char line[2048];
++	while (fgets(line, sizeof(line), fp)) {
++		if (line[0] == 'v' && (line[1] == ' ' || line[1] == '\t')) {
++			double a, b, c;
++			if (sscanf(line + 1, "%lf %lf %lf", &a, &b, &c) == 3)
++				vertices_.push_back(Coord3D(scale * a, scale * b, scale * c));
++		}
++		else if (line[0] == 'f' && (line[1] == ' ' || line[1] == '\t')) {
++			std::vector<int> idx;
++			char *tok = strtok(line + 1, " \t\r\n");
++			while (tok) { idx.push_back(atoi(tok) - 1); tok = strtok(NULL, " \t\r\n"); }
++			for (size_t k = 1; k + 1 < idx.size(); k++) { // fan triangulation
++				triangles_.push_back(idx[0]); triangles_.push_back(idx[k]); triangles_.push_back(idx[k + 1]);
++			}
++		}
++	}
++	fclose(fp);
++	int nvertics = vertices_.size();
++	int ntris = triangles_.size() / 3;
++	model_center_ = Coord3D(0, 0, 0);
++	for (int i = 0; i < nvertics; i++) model_center_ += vertices_[i];
++	if (nvertics > 0) model_center_ /= (PQP_REAL)nvertics;
++	for (int i = 0; i < nvertics; i++) vertices_[i] = vertices_[i] - model_center_;
++	if (ntris > 0)
++		ComputeMassProperties(vertices_, ntris, triangles_, false, mass_, center_of_mass_, inertia_);
++	else { mass_ = 0; center_of_mass_ = Coord3D(0, 0, 0); }
++
++	c2a_model_ = new C2A_Model();
++	c2a_model_->BeginModel();
++	PQP_REAL p1[3], p2[3], p3[3];
++	for (int i = 0; i < ntris; i++) {
++		int i1 = triangles_[3*i], i2 = triangles_[3*i+1], i3 = triangles_[3*i+2];
++		for (int d = 0; d < 3; d++) { p1[d] = vertices_[i1][d]; p2[d] = vertices_[i2][d]; p3[d] = vertices_[i3][d]; }
++		c2a_model_->AddTri(p1, p2, p3, i, i1, i2, i3);
++	}
++	c2a_model_->EndModel();
++	last_triangle = c2a_model_->last_tri;
++
++	minimum_ = Coord3D(1e300, 1e300, 1e300);
++	maximum_ = Coord3D(-1e300, -1e300, -1e300);
++	radius_ = 0.0;
++	for (int i = 0; i < nvertics; i++) {
++		Coord3D pt = vertices_[i];
++		PQP_REAL len = pt.Length();
++		if (len > radius_) radius_ = len;
++		for (int d = 0; d < 3; d++) {
++			if (pt[d] < minimum_[d]) minimum_[d] = pt[d];
++			if (pt[d] > maximum_[d]) maximum_[d] = pt[d];
++		}
++	}
++}
++
++MeshObject::~MeshObject()
++{
++  delete [] tri;
++}
++
++void
++MeshObject::Draw()
++{
++  glCallList(display_list);
++}
+diff -ruN orig/PolyDepth/PolyDepth/src/PolyDepth.cpp work/PolyDepth/PolyDepth/src/PolyDepth.cpp
+--- orig/PolyDepth/PolyDepth/src/PolyDepth.cpp	2026-12-05 02:37:47.002836733 +0100
++++ work/PolyDepth/PolyDepth/src/PolyDepth.cpp	2026-12-05 02:37:47.019836857 +0100
+@@ -1,5 +1,9 @@
+ #include "PolyDepth/PolyDepth.h"
+-#include "PolyDepthDemo/stopwatch.h"
++#include "PolyDepthDemo/stopwatch.h"
++#include <algorithm>
++#ifndef _WIN32
++#define StopwatchWin32 StopwatchGTOD
++#endif
+ #include <map>
+ 
+ //#define LOCAL_PENETRATIION
