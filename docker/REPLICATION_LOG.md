@@ -86,7 +86,8 @@ The PNG shows the spaceship (blue) held between the two jaws (red), with the pus
 ## How to reproduce
 
 ```
-cd /data/ecervera/OSRR/RAL/2016/repos/BerkeleyAutomation__caging
+git clone -b osrr-replication https://github.com/OpenSourceRoboticsRepos/BerkeleyAutomation__caging.git
+cd BerkeleyAutomation__caging
 docker build --progress=plain -t osrr/berkeleyautomation__caging:demo .
 docker run --rm --name osrr_caging -v $PWD/results:/results osrr/berkeleyautomation__caging:demo
 # options: -e SAMPLES=20000 -e WIDTH=30 ; interactive: docker run --rm -it ... bash, then xvfb-run -a alpha cfg.yaml out/
