@@ -4,23 +4,23 @@ year: 2016
 repo: BerkeleyAutomation__caging
 url: https://github.com/BerkeleyAutomation/caging
 commit: 2756ad9
-paper: Energy-Bounded Caging: Formal Definition and 2-D Energy Lower Bound Algorithm Based on Weighted Alpha Shapes
+paper: "Energy-Bounded Caging: Formal Definition and 2-D Energy Lower Bound Algorithm Based on Weighted Alpha Shapes"
 languages: C++
 ros: none
 upstream_docker: none
 replication_files: CLAUDE.md, Dockerfile, docker/run_demo.sh, docker/polydepth/CMakeLists.txt, docker/polydepth/linux_port.patch
 base_image: ubuntu:16.04
-gpu_required: no
+gpu_required: "no"
 data: bundled (data.zip in the gh-pages checkout, 20 MB; compound_gripper + grippers subsets unzipped)
 demo: headless energy-bounded-cage synthesis (weighted alpha shapes + persistence) for a parallel-jaw gripper on two example objects; geomview driven in Xvfb; CSV + PNG output
 run_command: docker build --progress=plain -t osrr/berkeleyautomation__caging:demo . && docker run --rm --name osrr_caging -v $PWD/results:/results osrr/berkeleyautomation__caging:demo
 result: success
-result_detail: spaceship object: 10k C-obstacle samples, 917,617-simplex alpha shape, 1 energy-bounded cage found (energy lower bound 1.606, void area 323.9) + PNG; hook_driver: alpha shape 967,831 simplices, no cage; RESULT: PASS in 14 s
+result_detail: "spaceship object: 10k C-obstacle samples, 917,617-simplex alpha shape, 1 energy-bounded cage found (energy lower bound 1.606, void area 323.9) + PNG; hook_driver: alpha shape 967,831 simplices, no cage; RESULT: PASS in 14 s"
 fixes: built jeffmahler/Box2D fork for b2Separator; ported PQP+C2A+PolyDepth (VC++ only) to Linux with own CMake (case-sensitive includes, min/max macros, isnan, sprintf_s, stopwatch, C++11, -fkeep-inline-functions for PQP TriDistance); reconstructed MeshObject(obj,scale) OBJ loader and triangles() accessor from authors' unpublished PolyDepth fork; dropped CGAL_Qt4 from link line (CGAL 4.7 has Qt5); added libcgal-qt5-dev for CGAL cmake exports; removed system libbox2d to avoid shadowing; wrote YAML config + object list (shipped filenames.txt hold authors' absolute paths); xvfb-run for hard-wired Geomview_stream
 image_size: 1.28 GB
 build_minutes: 6
 work_minutes: 55
-date: 2026-12-05
+date: "2026-12-05"
 ---
 
 ## Summary
